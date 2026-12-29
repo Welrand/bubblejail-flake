@@ -5,7 +5,8 @@
     nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
   };
 
-  outputs = { nixpkgs, ... }:
+  outputs =
+    { nixpkgs, ... }:
     let
       system = "x86_64-linux";
       version = "0.10.4";
@@ -19,6 +20,7 @@
         ps.pyqt6
         ps.pyxdg
         ps.tomli-w
+        ps.cattrs
         lxns
       ]);
 
@@ -27,11 +29,11 @@
         version = version;
 
         meta = {
-            description = "Bubblewrap based sandboxing for desktop applications";
-            homepage = "https://github.com/igo95862/bubblejail";
-            license = pkgs.lib.licenses.gpl3Plus;
-            mainProgram = "bubblejail";
-            platforms = pkgs.lib.platforms.linux;
+          description = "Bubblewrap based sandboxing for desktop applications";
+          homepage = "https://github.com/igo95862/bubblejail";
+          license = pkgs.lib.licenses.gpl3Plus;
+          mainProgram = "bubblejail";
+          platforms = pkgs.lib.platforms.linux;
         };
 
         src = pkgs.fetchFromGitHub {
@@ -63,6 +65,7 @@
           substituteInPlace templates/bubblejail_launch_base.py.jinja \
             --replace-fail '#!/usr/bin/python3 -{{ PYTHON_SHEBANG_SHORT_OPTS }}' \
               '#!${python}/bin/python3'
+
           substituteInPlace src/bubblejail/services.py \
             --replace-fail 'yield ReadOnlyBind("/opt")' \
               'yield ReadOnlyBind("/opt")
@@ -74,11 +77,13 @@
             wrapProgram "$out/bin/$executable" \
               --prefix PYTHONPATH : "$out/lib/bubblejail/python-packages:${pythonWithPackages}/${python.sitePackages}"
           done
+
           wrapProgram "$out/lib/bubblejail/bubblejail-helper" \
             --prefix PYTHONPATH : "$out/lib/bubblejail/python-packages:${pythonWithPackages}/${python.sitePackages}"
         '';
       };
-    in {
+    in
+    {
       packages.${system}.default = bubblejail;
       apps.${system}.bubblejail = {
         type = "app";
