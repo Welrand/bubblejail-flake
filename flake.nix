@@ -56,7 +56,7 @@
           bubblewrap
           desktop-file-utils
           libnotify
-          libseccomp
+          libseccomp.lib
           xdg-dbus-proxy
           qt6.qtbase
         ];
@@ -70,15 +70,25 @@
             --replace-fail 'yield ReadOnlyBind("/opt")' \
               'yield ReadOnlyBind("/opt")
                   yield ReadOnlyBind("/nix")'
+
+          substituteInPlace src/bubblejail/bubblejail_seccomp.py \
+            --replace-fail 'CDLL(find_library("seccomp"))' \
+              'CDLL("${pkgs.libseccomp.lib}/lib/libseccomp.so.2")'
+
+          substituteInPlace src/bubblejail/bubblejail_runner.py \
+            --replace-fail 'bwrap_args = ["/usr/bin/bwrap"]' \
+              'bwrap_args = ["${pkgs.bubblewrap}/bin/bwrap"]'
         '';
 
         postInstall = ''
           for executable in bubblejail bubblejail-config; do
             wrapProgram "$out/bin/$executable" \
+              --prefix PATH : "${pkgs.xdg-dbus-proxy}/bin:${pkgs.bubblewrap}/bin:${pkgs.desktop-file-utils}/bin:${pkgs.libnotify}/bin" \
               --prefix PYTHONPATH : "$out/lib/bubblejail/python-packages:${pythonWithPackages}/${python.sitePackages}"
           done
 
           wrapProgram "$out/lib/bubblejail/bubblejail-helper" \
+            --prefix PATH : "${pkgs.xdg-dbus-proxy}/bin:${pkgs.bubblewrap}/bin:${pkgs.desktop-file-utils}/bin:${pkgs.libnotify}/bin" \
             --prefix PYTHONPATH : "$out/lib/bubblejail/python-packages:${pythonWithPackages}/${python.sitePackages}"
         '';
       };
